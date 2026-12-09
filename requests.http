@@ -1,0 +1,80 @@
+@base = http://localhost:4000/api
+
+### Kiểm tra server
+GET {{base}}/health
+
+### Lấy tất cả sản phẩm
+GET {{base}}/products
+
+### Tìm kiếm theo tên và danh mục (mong đợi 1 sản phẩm: AKKO Centauri)
+GET {{base}}/products?keyword=akko&category=Bàn phím
+
+### Lấy 1 sản phẩm
+GET {{base}}/products/2
+
+### Thêm sản phẩm (mong đợi 201, id 7)
+POST {{base}}/products
+Content-Type: application/json
+
+{
+  "name": "Lót chuột Artisan Hayate Otsu (L)",
+  "price": 1450000,
+  "category": "Lót chuột",
+  "stock": 8
+}
+
+### Thêm sản phẩm sai dữ liệu (mong đợi 400)
+POST {{base}}/products
+Content-Type: application/json
+
+{
+  "name": "",
+  "price": -5
+}
+
+### Sửa sản phẩm
+PUT {{base}}/products/1
+Content-Type: application/json
+
+{
+  "price": 3990000,
+  "stock": 10
+}
+
+### Xóa sản phẩm (mong đợi 204)
+DELETE {{base}}/products/6
+
+### Lấy lại sản phẩm vừa xóa (mong đợi 404)
+GET {{base}}/products/6
+
+### Đường dẫn không tồn tại (mong đợi 404)
+GET {{base}}/xyz
+
+# ---------- Bài tập về nhà ----------
+
+### 1. Sửa tồn kho (mong đợi 200)
+PATCH {{base}}/products/2/stock
+Content-Type: application/json
+
+{
+  "stock": 5
+}
+
+### 1. Tồn kho âm (mong đợi 400)
+PATCH {{base}}/products/2/stock
+Content-Type: application/json
+
+{
+  "stock": -1
+}
+
+### 2. Danh sách danh mục không trùng
+GET {{base}}/categories
+
+### 3. PUT với giá âm (mong đợi 400)
+PUT {{base}}/products/1
+Content-Type: application/json
+
+{
+  "price": -1
+}
