@@ -1,80 +1,168 @@
-@base = http://localhost:4000/api
+@api = http://localhost:4000/api
 
 ### Kiểm tra server
-GET {{base}}/health
+GET {{api}}/health
 
-### Lấy tất cả sản phẩm
-GET {{base}}/products
+### Danh mục (mong đợi 4 danh mục)
+GET {{api}}/categories
 
-### Tìm kiếm theo tên và danh mục (mong đợi 1 sản phẩm: AKKO Centauri)
-GET {{base}}/products?keyword=akko&category=Bàn phím
+### Phân trang: 4 sản phẩm rẻ nhất (mong đợi total: 12, totalPages: 3)
+GET {{api}}/products?page=1&limit=4&sort=price_asc
+
+### Trang 2
+GET {{api}}/products?page=2&limit=4&sort=price_asc
+
+### Tìm không phân biệt dấu: "lot chuot" ra 2 lót chuột
+GET {{api}}/products?keyword=lot chuot
+
+### Lọc theo danh mục (categoryId = 2: Bàn phím), giá giảm dần
+GET {{api}}/products?categoryId=2&sort=price_desc
+
+### Sai tham số (mong đợi 400, hai lỗi cho sort và page)
+GET {{api}}/products?sort=abc&page=0
 
 ### Lấy 1 sản phẩm
-GET {{base}}/products/2
+GET {{api}}/products/1
 
-### Thêm sản phẩm (mong đợi 201, id 7)
-POST {{base}}/products
+### id không hợp lệ (mong đợi 400)
+GET {{api}}/products/abc
+
+### Không có sản phẩm (mong đợi 404)
+GET {{api}}/products/999
+
+### Thêm sản phẩm sai dữ liệu (mong đợi 400, ba lỗi: tên, giá, danh mục)
+POST {{api}}/products
+Content-Type: application/json
+
+{
+  "name": "A",
+  "price": -1
+}
+
+### Thêm sản phẩm (mong đợi 201, id 13)
+POST {{api}}/products
 Content-Type: application/json
 
 {
   "name": "Lót chuột Artisan Hayate Otsu (L)",
   "price": 1450000,
-  "category": "Lót chuột",
-  "stock": 8
+  "stock": 8,
+  "categoryId": 3,
+  "image": "https://placehold.co/400x300?text=Hayate+Otsu",
+  "description": "Lót chuột Nhật Bản, mặt vải mịn, kiểm soát tốt cho game FPS."
 }
 
-### Thêm sản phẩm sai dữ liệu (mong đợi 400)
-POST {{base}}/products
+### Thêm sản phẩm với danh mục không tồn tại (mong đợi 400 "Dữ liệu tham chiếu không tồn tại")
+# Lưu ý: lần thêm hỏng này vẫn làm MySQL nhảy AUTO_INCREMENT, nên sản phẩm thêm sau sẽ có id lớn hơn 1
+POST {{api}}/products
 Content-Type: application/json
 
 {
-  "name": "",
-  "price": -5
+  "name": "Sản phẩm thử",
+  "price": 50000,
+  "categoryId": 99
 }
 
-### Sửa sản phẩm
-PUT {{base}}/products/1
+### Sửa sản phẩm 6: đổi giá Grip Pulsar Supergrip (PUT phải gửi đủ trường)
+PUT {{api}}/products/6
 Content-Type: application/json
 
 {
-  "price": 3990000,
-  "stock": 10
+  "name": "Grip chuột Pulsar Supergrip",
+  "price": 230000,
+  "stock": 50,
+  "categoryId": 4,
+  "image": "/images/products/accessory/pulsar-supergrip/1.webp",
+  "description": "Miếng dán chống trượt cho chuột, cầm chắc tay hơn khi chơi lâu."
 }
 
-### Xóa sản phẩm (mong đợi 204)
-DELETE {{base}}/products/6
+### Đặt hàng: 2 Grip Pulsar + 1 Feet ESPTiger (mong đợi 201, total 657.000 sau khi đã PUT giá 230.000)
+POST {{api}}/orders
+Content-Type: application/json
 
-### Lấy lại sản phẩm vừa xóa (mong đợi 404)
-GET {{base}}/products/6
+{
+  "customerName": "Nguyễn Văn A",
+  "phone": "0901234567",
+  "address": "1 Lê Lợi, Thủ Dầu Một, Bình Dương",
+  "items": [
+    { "productId": 6, "quantity": 2 },
+    { "productId": 12, "quantity": 1 }
+  ]
+}
+
+### Đặt quá tồn kho: 50 Lót chuột Yuki Aim Oni (mong đợi 409, chỉ còn 3)
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerName": "Nguyễn Văn B",
+  "phone": "0907654321",
+  "address": "2 Trần Phú, Thủ Dầu Một",
+  "items": [{ "productId": 5, "quantity": 50 }]
+}
+
+### Đặt hàng sai dữ liệu (mong đợi 400: tên, số điện thoại, địa chỉ, giỏ trống)
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerName": "A",
+  "phone": "123",
+  "address": "abc",
+  "items": []
+}
+
+### Xem đơn hàng 1
+GET {{api}}/orders/1
+
+### Xóa sản phẩm đã có trong đơn (mong đợi 409)
+DELETE {{api}}/products/6
+
+### Xóa sản phẩm vừa thêm (mong đợi 204)
+DELETE {{api}}/products/13
 
 ### Đường dẫn không tồn tại (mong đợi 404)
-GET {{base}}/xyz
+GET {{api}}/xyz
 
 # ---------- Bài tập về nhà ----------
 
-### 1. Sửa tồn kho (mong đợi 200)
-PATCH {{base}}/products/2/stock
+### 1. Danh sách đơn đang chờ
+GET {{api}}/orders?status=pending
+
+### 1. Trạng thái sai (mong đợi 400)
+GET {{api}}/orders?status=abc
+
+### 2. Xác nhận đơn 1
+PATCH {{api}}/orders/1/status
+Content-Type: application/json
+
+{
+  "status": "confirmed"
+}
+
+### 3. Hủy đơn 1: tồn kho Grip Pulsar +2, Feet ESPTiger +1
+PATCH {{api}}/orders/1/status
+Content-Type: application/json
+
+{
+  "status": "cancelled"
+}
+
+### 3. Kiểm tra tồn kho đã được cộng lại (Grip Pulsar về 50)
+GET {{api}}/products/6
+
+### 3. Đơn đã hủy không đổi được nữa (mong đợi 409)
+PATCH {{api}}/orders/1/status
+Content-Type: application/json
+
+{
+  "status": "pending"
+}
+
+### (Giữ từ Lab 5) Sửa tồn kho
+PATCH {{api}}/products/2/stock
 Content-Type: application/json
 
 {
   "stock": 5
-}
-
-### 1. Tồn kho âm (mong đợi 400)
-PATCH {{base}}/products/2/stock
-Content-Type: application/json
-
-{
-  "stock": -1
-}
-
-### 2. Danh sách danh mục không trùng
-GET {{base}}/categories
-
-### 3. PUT với giá âm (mong đợi 400)
-PUT {{base}}/products/1
-Content-Type: application/json
-
-{
-  "price": -1
 }

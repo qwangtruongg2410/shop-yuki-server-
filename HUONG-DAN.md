@@ -1,4 +1,4 @@
-# Hướng dẫn Lab 5 – CSDL ShopYuki và REST API với Express
+# Hướng dẫn Lab 5 + Lab 6 – Back-end ShopYuki (Express + MySQL)
 
 Đây là project **back-end** `shop-yuki-server`, đặt **cạnh** thư mục front-end, mỗi cái một repository GitHub riêng:
 
@@ -8,9 +8,13 @@ CNLTHD/
 └── shop-yuki-server/   # Express (Lab 5) ← zip này
 ```
 
-Trang web ShopYuki (front-end) **không thay đổi** ở Lab 5. Lab 6 sẽ nối server vào MySQL, Lab 7 mới nối web vào server.
+Trang web ShopYuki (front-end) **không thay đổi** ở Lab 5 và Lab 6. Lab 7 mới nối web vào server.
+
+> **Zip này đã có cả Lab 5 và Lab 6.** Phần **LAB 6** ở cuối file. Ở Lab 6, file `requests.http` và thư mục `src/` đã được thay bằng bản mới (đọc MySQL thật), nên các request mẫu của Lab 5 bên dưới không còn nữa. **Ảnh nộp Lab 5** dùng zip Lab 5 lần trước (hoặc ảnh đã chụp).
 
 ---
+
+# LAB 5 – CSDL và REST API đầu tiên với Express
 
 ## Bước 0 – Cần cài gì
 
@@ -160,3 +164,104 @@ File `.env` và thư mục `node_modules` tự động **không** được đưa
 | `EADDRINUSE: address already in use :::4000` | Đang có server khác chạy cổng 4000 → tắt terminal cũ (Ctrl + C) |
 | Không thấy chữ `Send Request` | Chưa cài REST Client, hoặc góc dưới phải VS Code không ghi **HTTP** → bấm vào, chọn HTTP |
 | `node: .env: not found` | Thiếu file `.env` → copy `.env.example` thành `.env` |
+
+---
+
+# LAB 6 – API trên MySQL: kiểm tra dữ liệu, xử lý lỗi, đặt hàng
+
+Server giờ **đọc/ghi MySQL thật** (không còn mảng tạm `src/data/`): tìm kiếm, lọc, sắp xếp, phân trang; thêm/sửa/xóa có kiểm tra dữ liệu; đặt hàng trừ tồn kho bằng transaction. Mọi lỗi trả về JSON với mã đúng, server không sập.
+
+## Bước 1 – Chuẩn bị CSDL sạch
+1. XAMPP → **Start** Apache và MySQL.
+2. phpMyAdmin → tab **Import** → chạy `database/schema.sql`, rồi `database/seed.sql` (làm lại kể cả khi đã import ở Lab 5, để có dữ liệu sạch).
+
+## Bước 2 – Chạy server
+1. Mở thư mục `shop-yuki-server` bằng VS Code, mở terminal:
+   ```
+   npm install
+   npm run dev
+   ```
+   (`npm install` để cài thêm `mysql2` và `zod` của Lab 6.)
+2. Terminal phải in **2 dòng**:
+   ```
+   Đã kết nối MySQL: shopmini
+   ShopYuki API đang chạy tại http://localhost:4000
+   ```
+   Nếu ra `Không kết nối được MySQL: ECONNREFUSED` → chưa bật MySQL trong XAMPP.
+   Nếu ra `Access denied` → MySQL có mật khẩu: mở file `.env`, điền vào `DB_PASSWORD=`.
+
+## Bước 3 – Kiểm thử và chụp 4 ảnh
+Mở `requests.http`, bấm **Send Request** **lần lượt từ trên xuống** (thứ tự quan trọng, các request nối tiếp nhau). Chụp 4 chỗ:
+
+| # | Request | Kết quả phải thấy |
+|---|---|---|
+| 📸 1 | `### Phân trang: 4 sản phẩm rẻ nhất` | `200`, 4 sản phẩm: Feet ESPTiger, Grip Pulsar, Saturn Pro, Superstrike; `"total": 12`, `"totalPages": 3` (bấm mũi tên cạnh `"items"` để thu gọn là thấy) |
+| 📸 2 | `### Thêm sản phẩm sai dữ liệu` | `400`, `"errors"` có 3 lỗi: `name`, `price`, `categoryId` |
+| 📸 3 | `### Đặt hàng: 2 Grip Pulsar + 1 Feet ESPTiger` | `201 Created`, `"total": 657000`, 2 dòng hàng |
+| 📸 4 | `### Đặt quá tồn kho: 50 Lót chuột Yuki Aim Oni` | `409 Conflict`, `"Lót chuột Yuki Aim Oni (Limited)" chỉ còn 3 sản phẩm` |
+
+### Kết quả đúng của các request khác
+
+| Request | Mã | Kết quả |
+|---|---|---|
+| Danh mục | 200 | 4 danh mục |
+| Tìm `keyword=lot chuot` | 200 | 2 lót chuột (MySQL tìm **không phân biệt dấu**) |
+| Lọc `categoryId=2`, giá giảm dần | 200 | 4 bàn phím, Wooting đầu tiên |
+| `sort=abc&page=0` | 400 | Hai lỗi cho `sort` và `page`, tiếng Việt |
+| Thêm sản phẩm hợp lệ | 201 | Sản phẩm mới `id: 13` |
+| Thêm với `categoryId: 99` | 400 | "Dữ liệu tham chiếu không tồn tại" |
+| Xóa sản phẩm 6 (đã có trong đơn) | 409 | "Không xóa được vì dữ liệu đang được sử dụng" |
+| Xóa sản phẩm 13 | 204 | Không có nội dung |
+| Hủy đơn 1 | 200 | Tồn kho Grip Pulsar về lại 50 |
+| Đổi trạng thái đơn đã hủy | 409 | "Đơn đã hủy, không đổi trạng thái được nữa" |
+
+**Xem tận mắt trong MySQL:** phpMyAdmin → `shopmini` → bảng `orders`, `order_items`, `products` (cột `stock`) → bấm **F5** sau mỗi lần đặt hàng: đặt thành công thì có thêm đơn và tồn kho giảm; đặt quá tồn kho thì **không có gì thay đổi** (transaction).
+
+**Muốn làm lại từ đầu:** chạy lại `schema.sql` + `seed.sql` trong phpMyAdmin, rồi Ctrl + C và `npm run dev` lại.
+
+## Bước 4 – Đưa Lab 6 lên GitHub
+
+**Trường hợp A – Đã push Lab 5 lên repo `shop-yuki-server`:**
+1. Chép **đè** toàn bộ file trong zip này vào thư mục project cũ (giữ thư mục ẩn `.git`, không chép `node_modules`).
+2. **Xóa thư mục `src/data/`** cũ nếu còn (Lab 6 không dùng nữa).
+3. Mở terminal trong thư mục đó:
+   ```
+   npm install
+   git add .
+   git commit -m "Lab 6: API tren MySQL, kiem tra du lieu, xu ly loi, dat hang"
+   git push
+   ```
+
+**Trường hợp B – Chưa push Lab 5:** làm **Bước 4 của Lab 5** ở trên (tạo repo `shop-yuki-server`, `git init`…), đặt câu commit là `"Lab 5 + Lab 6: back-end ShopYuki tren MySQL"`.
+
+📮 **Nộp bài Lab 6:** link **commit** (vào repo → **Commits** → bấm commit Lab 6 → copy link trên thanh địa chỉ) + 4 ảnh ở Bước 3.
+
+## Lab 6 đã làm gì
+
+| File | Nội dung |
+|---|---|
+| `package.json` | Thêm `mysql2`, `zod` (bản 4) |
+| `.env`, `.env.example` | Thêm `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` (`.env.example` không ghi mật khẩu, được commit) |
+| `src/config/db.js` (mới) | Pool kết nối MySQL |
+| `src/utils/HttpError.js` (mới) | Lỗi kèm mã HTTP |
+| `src/server.js` | Thử kết nối MySQL trước khi mở cổng, lỗi thì báo rõ lý do |
+| `src/data/` | **Đã xóa** |
+| `src/models/product.model.js`, `category.model.js` (mới) | Mọi câu SQL; giá trị người dùng đi qua dấu `?` (chống SQL Injection) |
+| `src/validators/product.schema.js`, `order.schema.js` (mới) | Quy tắc kiểm tra dữ liệu bằng zod |
+| `src/middlewares/validate.js`, `errorHandler.js` (mới) | Trả 400 kèm danh sách lỗi; đổi lỗi MySQL sang 400/409; 404; 500 |
+| `src/models/order.model.js` (mới) | Đặt hàng trong **transaction**, khóa dòng `FOR UPDATE`, giá lấy từ CSDL, thiếu hàng trả 409 |
+| `src/controllers/*`, `src/routes/*`, `src/app.js` | Nối tất cả; thông báo lỗi zod tiếng Việt |
+| `requests.http` | Bản mới cho Lab 6 |
+
+### Bài tập về nhà Lab 6 (đã làm)
+1. `GET /api/orders?status=pending` – danh sách đơn theo trạng thái (kiểm tra bằng `z.enum`).
+2. `PATCH /api/orders/:id/status` – đổi trạng thái đơn.
+3. Chuyển sang `cancelled` thì **cộng lại tồn kho** trong một transaction. Thêm: đơn đã hủy không đổi được nữa, đơn đã giao (`done`) không hủy được (409).
+
+### Tự kiểm tra theo tiêu chí chấm Lab 6 (10 điểm)
+- [ ] Kết nối MySQL qua pool, cấu hình bằng `.env`, có `.env.example` (1đ)
+- [ ] API sản phẩm: tìm kiếm, lọc, sắp xếp, phân trang đúng; mọi truy vấn dùng `?` (3đ)
+- [ ] Kiểm tra dữ liệu bằng zod, lỗi 400 có danh sách theo trường (2đ)
+- [ ] errorHandler trả đúng 400/404/409/500, server không sập (1đ)
+- [ ] Đặt hàng bằng transaction, giá lấy từ CSDL, hết hàng trả 409 (2đ)
+- [ ] Bài tập về nhà (1đ)

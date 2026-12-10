@@ -1,6 +1,5 @@
-import { products } from "../data/products.js";
+import * as Category from "../models/category.model.js";
 
-// Bài tập về nhà 2 – GET /api/categories: tên danh mục, không trùng
-export function getAll(req, res) {
-  res.json([...new Set(products.map((p) => p.category))]);
+export async function getAll(req, res) {
+  res.json(await Category.findAll());
 }
