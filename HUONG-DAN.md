@@ -1,4 +1,4 @@
-# Hướng dẫn Lab 5 → Lab 7 – Back-end ShopYuki (Express + MySQL)
+# Hướng dẫn Lab 5 → Lab 8 – Back-end ShopYuki (Express + MySQL)
 
 Đây là project **back-end** `shop-yuki-server`, đặt **cạnh** thư mục front-end, mỗi cái một repository GitHub riêng:
 
@@ -116,7 +116,7 @@ File `.env` và thư mục `node_modules` tự động **không** được đưa
 | Bước | File | Nội dung |
 |---|---|---|
 | 1 | `database/schema.sql` | CSDL `shopyuki` 5 bảng: `categories`, `products`, `users`, `orders`, `order_items`, có khóa chính và khóa ngoại |
-| 1 | `database/seed.sql` | 4 danh mục (Chuột, Bàn phím, Lót chuột, Phụ kiện) và **12 sản phẩm** giống trang ShopYuki |
+| 1 | `database/seed.sql` | 4 danh mục (Chuột, Bàn phím, Lót chuột, Phụ kiện) và **40 sản phẩm** (12 sản phẩm gốc của ShopYuki + 28 sản phẩm lấy từ đồ án Yuki Gaming Store) |
 | 2 | `package.json` | `"type": "module"`, script `dev`, `start`; thư viện `express` 5 và `cors` |
 | 2 | `.env`, `.env.example`, `.gitignore` | `PORT=4000`; không đưa `.env`, `node_modules` lên GitHub |
 | 3 | `src/app.js`, `src/server.js` | `cors`, `express.json`, `GET /api/health`, trả 404 khi sai đường dẫn, mở cổng 4000 |
@@ -280,3 +280,77 @@ git add .
 git commit -m "Lab 7: CORS chi cho web ShopYuki"
 git push
 ```
+
+---
+
+# LAB 8 – Tài khoản, phân quyền và bảo mật
+
+Thêm đăng ký / đăng nhập (mật khẩu băm **bcrypt**, cấp **JWT**). Xem sản phẩm thì ai cũng được; thêm/sửa/xóa sản phẩm **chỉ admin**; đặt hàng **phải đăng nhập**, mỗi người chỉ xem được đơn của mình.
+
+## Bước 1 – Chép code, cài thư viện
+1. Chép **đè** toàn bộ file trong zip vào thư mục `shop-yuki-server` cũ (giữ `.git`).
+2. Kiểm tra file `.env` có đủ 2 dòng mới (đã có sẵn trong zip, `JWT_SECRET` là chuỗi ngẫu nhiên dài):
+   ```
+   JWT_SECRET=...chuỗi dài ít nhất 32 ký tự...
+   JWT_EXPIRES_IN=1d
+   ```
+   Muốn tự sinh chuỗi mới: `node -e "console.log(crypto.randomBytes(48).toString('hex'))"`.
+3. Terminal:
+   ```
+   npm install
+   ```
+
+## Bước 2 – CSDL sạch + tạo admin
+1. phpMyAdmin → Import lại `database/schema.sql` rồi `database/seed.sql`.
+2. Tạo tài khoản admin (trang đăng ký chỉ tạo được khách thường):
+   ```
+   npm run create-admin -- admin@shopyuki.vn Yuki2026 "Quản trị ShopYuki"
+   ```
+   Thấy `Đã tạo/cập nhật admin: admin@shopyuki.vn` là được.
+3. `npm run dev`.
+
+> Nếu server báo **"Thiếu JWT_SECRET trong .env"** → `.env` thiếu dòng `JWT_SECRET` hoặc chuỗi ngắn hơn 32 ký tự.
+
+## Bước 3 – Kiểm thử API bằng `requests.http`
+Kéo xuống phần **LAB 8** cuối file, bấm **Send Request** từ trên xuống:
+1. `### Đăng ký` → 201. `### Đăng nhập khách` → chép giá trị `"token"` (không lấy dấu ngoặc kép) dán vào dòng `@token = ...` ở đầu phần Lab 8.
+2. `### Đăng nhập admin` → chép token dán vào `@tokenAdmin = ...`.
+3. Chạy tiếp các request còn lại.
+
+| Tình huống | Kết quả đúng (đã chạy thử) |
+|---|---|
+| Đăng ký email đã có | 409 "Email đã được đăng ký" |
+| Đăng ký mật khẩu `12345678` | 400, trong `errors` có "Mật khẩu phải có chữ" |
+| Đăng nhập sai mật khẩu / sai email | 401, **cùng** câu "Email hoặc mật khẩu không đúng" |
+| Đăng nhập sai quá 10 lần trong 15 phút | 429 "Thử quá nhiều lần, vui lòng đợi 15 phút" |
+| 📸 Thêm sản phẩm KHÔNG có token | **401** |
+| 📸 Thêm sản phẩm với token khách | **403** |
+| 📸 Thêm sản phẩm với token admin | **201** |
+| Xóa sản phẩm 6 (đã có trong đơn) | 409 |
+| Khách xem tất cả đơn `GET /orders` | 403 (chỉ admin) |
+| Khách B xem đơn của khách A | 404 |
+| phpMyAdmin → bảng `users` | 📸 cột `password_hash` dạng `$2b$10$…`, không có mật khẩu gốc |
+
+## Bước 4 – Commit
+```
+git add .
+git commit -m "Lab 8: dang nhap, JWT, phan quyen, bao mat"
+git push
+```
+
+## Lab 8 đã làm gì
+| File | Nội dung |
+|---|---|
+| `package.json` | Thêm `bcryptjs`, `jsonwebtoken`, `helmet`, `express-rate-limit`; script `create-admin` |
+| `.env`, `.env.example` | `JWT_SECRET`, `JWT_EXPIRES_IN` |
+| `src/models/user.model.js` (mới) | Chỉ `findByEmail` lấy `password_hash` |
+| `src/validators/auth.schema.js` (mới) | Email cắt khoảng trắng + chữ thường; mật khẩu ≥ 8 ký tự, có chữ và số |
+| `src/utils/token.js` (mới) | Ký / kiểm tra JWT (chỉ chứa `sub`, `role`) |
+| `src/controllers/auth.controller.js`, `src/routes/auth.routes.js` (mới) | `/register`, `/login` (giới hạn 10 lần / 15 phút), `/me` |
+| `src/middlewares/auth.js` (mới) | `requireAuth`, `requireRole` |
+| `src/routes/product.routes.js` | Thêm/sửa/xóa/sửa tồn kho: chỉ admin |
+| `src/routes/order.routes.js` | Mọi route cần đăng nhập; thêm `/my`; xem tất cả đơn và đổi trạng thái (bài Lab 6) chỉ admin |
+| `src/controllers/order.controller.js`, `src/models/order.model.js` | `userId` lấy từ token; xem đơn người khác → 404; `findByUser` |
+| `src/app.js` | `helmet()`, giới hạn body 100kb, `/api/auth`, kiểm tra `JWT_SECRET` |
+| `src/scripts/create-admin.js` (mới) | Tạo admin từ dòng lệnh |
+| `requests.http` | Thêm phần Lab 8 |

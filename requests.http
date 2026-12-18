@@ -166,3 +166,113 @@ Content-Type: application/json
 {
   "stock": 5
 }
+
+###############################################################
+# LAB 8 – TÀI KHOẢN, PHÂN QUYỀN
+# Từ Lab 8, các request thêm/sửa/xóa sản phẩm và đặt hàng ở trên
+# cần token (không có token sẽ trả 401).
+# Đăng nhập xong, chép giá trị "token" trong kết quả dán vào biến bên dưới.
+###############################################################
+@token = dan-token-khach-vao-day
+@tokenAdmin = dan-token-admin-vao-day
+
+### Đăng ký (201)
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "fullName": "Trần Thị Yuki", "email": "yuki@example.com", "password": "MatKhau123" }
+
+### Đăng ký lại email đã có (409)
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "fullName": "Trần Thị Yuki", "email": "yuki@example.com", "password": "MatKhau123" }
+
+### Đăng ký mật khẩu không có chữ (400 "Mật khẩu phải có chữ")
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "fullName": "Lê Văn Bảo", "email": "bao@example.com", "password": "12345678" }
+
+### Đăng nhập khách → chép token vào @token
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "yuki@example.com", "password": "MatKhau123" }
+
+### Đăng nhập sai mật khẩu (401)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "yuki@example.com", "password": "SaiMatKhau1" }
+
+### Đăng nhập sai email (401, cùng thông báo)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "khongco@example.com", "password": "MatKhau123" }
+
+### Đăng nhập admin → chép token vào @tokenAdmin
+# (tạo admin trước: npm run create-admin -- admin@shopyuki.vn Yuki2026 "Quản trị ShopYuki")
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@shopyuki.vn", "password": "Yuki2026" }
+
+### Tôi là ai
+GET {{api}}/auth/me
+Authorization: Bearer {{token}}
+
+### Thêm sản phẩm KHÔNG có token (401)
+POST {{api}}/products
+Content-Type: application/json
+
+{ "name": "Lót chuột Yuki Aim Kitsune", "price": 990000, "stock": 10, "categoryId": 3 }
+
+### Thêm sản phẩm với token khách (403)
+POST {{api}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Lót chuột Yuki Aim Kitsune", "price": 990000, "stock": 10, "categoryId": 3 }
+
+### Thêm sản phẩm với token admin (201)
+POST {{api}}/products
+Authorization: Bearer {{tokenAdmin}}
+Content-Type: application/json
+
+{ "name": "Lót chuột Yuki Aim Kitsune", "price": 990000, "stock": 10, "categoryId": 3 }
+
+### Khách đặt hàng (201)
+POST {{api}}/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "customerName": "Trần Thị Yuki",
+  "phone": "0912345678",
+  "address": "12 Nguyễn Huệ, Quận 1, TP.HCM",
+  "items": [{ "productId": 6, "quantity": 1 }]
+}
+
+### Đơn của tôi
+GET {{api}}/orders/my
+Authorization: Bearer {{token}}
+
+### Xóa sản phẩm đã nằm trong đơn hàng (409)
+DELETE {{api}}/products/6
+Authorization: Bearer {{tokenAdmin}}
+
+### Khách xem tất cả đơn (403, chỉ admin được xem)
+GET {{api}}/orders
+Authorization: Bearer {{token}}
+
+### Admin xem tất cả đơn (200)
+GET {{api}}/orders
+Authorization: Bearer {{tokenAdmin}}
+
+### Khách xem đơn của người khác (404)
+# Đăng ký thêm khách thứ hai, đăng nhập rồi dán token của khách đó vào @token,
+# sau đó xem đơn của Yuki (đổi số 1 thành mã đơn Yuki vừa đặt)
+GET {{api}}/orders/1
+Authorization: Bearer {{token}}

@@ -68,6 +68,16 @@ export async function findById(id) {
   return { ...order, items };
 }
 
+// Lab 8: đơn hàng của một người dùng
+export async function findByUser(userId) {
+  const [rows] = await pool.query(
+    `SELECT id, total, status, created_at AS createdAt
+     FROM orders WHERE user_id = ? ORDER BY id DESC`,
+    [userId]
+  );
+  return rows;
+}
+
 // Bài tập về nhà 1: danh sách đơn, lọc theo trạng thái (nếu có)
 export async function findAll({ status }) {
   const where = status ? "WHERE status = ?" : "";
