@@ -1,5 +1,5 @@
 -- ShopYuki – dữ liệu mẫu: 4 danh mục, 12 sản phẩm gaming gear
-USE shopmini;
+USE shopyuki;
 
 INSERT INTO categories (name) VALUES
   ('Chuột'), ('Bàn phím'), ('Lót chuột'), ('Phụ kiện');

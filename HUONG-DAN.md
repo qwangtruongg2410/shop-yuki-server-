@@ -1,4 +1,4 @@
-# Hướng dẫn Lab 5 + Lab 6 – Back-end ShopYuki (Express + MySQL)
+# Hướng dẫn Lab 5 → Lab 7 – Back-end ShopYuki (Express + MySQL)
 
 Đây là project **back-end** `shop-yuki-server`, đặt **cạnh** thư mục front-end, mỗi cái một repository GitHub riêng:
 
@@ -32,13 +32,13 @@ Trang web ShopYuki (front-end) **không thay đổi** ở Lab 5 và Lab 6. Lab 7
 2. Mở trình duyệt vào `http://localhost/phpmyadmin`.
 3. Bấm tab **Import** (trên cùng) → **Choose File** → chọn `database/schema.sql` → kéo xuống bấm **Import**.
 4. Làm lại lần nữa với `database/seed.sql`.
-5. Cột bên trái bấm **shopmini** → thấy 5 bảng: `categories`, `order_items`, `orders`, `products`, `users`.
+5. Cột bên trái bấm **shopyuki** → thấy 5 bảng: `categories`, `order_items`, `orders`, `products`, `users`.
 
 📸 **Ảnh nộp 1:** chụp 5 bảng này.
 
 **Thử khóa ngoại** (không bắt buộc): bấm tab **SQL**, chạy lệnh dưới → MySQL báo lỗi `#1452 ... foreign key constraint fails` vì không có danh mục 99. Đó là đúng.
 ```sql
-INSERT INTO shopmini.products (name, price, category_id) VALUES ('Thử', 1000, 99);
+INSERT INTO shopyuki.products (name, price, category_id) VALUES ('Thử', 1000, 99);
 ```
 
 ---
@@ -99,7 +99,7 @@ Chỉ bấm Xóa **một lần**; bấm lần 2 sẽ ra 404 vì đã xóa rồi.
 ```
 git init
 git add .
-git commit -m "Lab 5: CSDL shopmini va REST API san pham"
+git commit -m "Lab 5: CSDL shopyuki va REST API san pham"
 git branch -M main
 git remote add origin https://github.com/qwangtruongg2410/shop-yuki-server.git
 git push -u origin main
@@ -115,7 +115,7 @@ File `.env` và thư mục `node_modules` tự động **không** được đưa
 
 | Bước | File | Nội dung |
 |---|---|---|
-| 1 | `database/schema.sql` | CSDL `shopmini` 5 bảng: `categories`, `products`, `users`, `orders`, `order_items`, có khóa chính và khóa ngoại |
+| 1 | `database/schema.sql` | CSDL `shopyuki` 5 bảng: `categories`, `products`, `users`, `orders`, `order_items`, có khóa chính và khóa ngoại |
 | 1 | `database/seed.sql` | 4 danh mục (Chuột, Bàn phím, Lót chuột, Phụ kiện) và **12 sản phẩm** giống trang ShopYuki |
 | 2 | `package.json` | `"type": "module"`, script `dev`, `start`; thư viện `express` 5 và `cors` |
 | 2 | `.env`, `.env.example`, `.gitignore` | `PORT=4000`; không đưa `.env`, `node_modules` lên GitHub |
@@ -147,7 +147,7 @@ File `.env` và thư mục `node_modules` tự động **không** được đưa
 
 ## Tự kiểm tra theo tiêu chí chấm (10 điểm)
 
-- [ ] CSDL `shopmini` đủ 5 bảng, khóa chính, khóa ngoại, 12 sản phẩm (2đ)
+- [ ] CSDL `shopyuki` đủ 5 bảng, khóa chính, khóa ngoại, 12 sản phẩm (2đ)
 - [ ] Chạy được `npm run dev`, có `/api/health` (1đ)
 - [ ] Đủ 5 API thêm, xem, sửa, xóa, đúng phương thức và đường dẫn (3đ)
 - [ ] Trả đúng mã 200 / 201 / 204 / 400 / 404 (2đ)
@@ -184,7 +184,7 @@ Server giờ **đọc/ghi MySQL thật** (không còn mảng tạm `src/data/`):
    (`npm install` để cài thêm `mysql2` và `zod` của Lab 6.)
 2. Terminal phải in **2 dòng**:
    ```
-   Đã kết nối MySQL: shopmini
+   Đã kết nối MySQL: shopyuki
    ShopYuki API đang chạy tại http://localhost:4000
    ```
    Nếu ra `Không kết nối được MySQL: ECONNREFUSED` → chưa bật MySQL trong XAMPP.
@@ -215,7 +215,7 @@ Mở `requests.http`, bấm **Send Request** **lần lượt từ trên xuống*
 | Hủy đơn 1 | 200 | Tồn kho Grip Pulsar về lại 50 |
 | Đổi trạng thái đơn đã hủy | 409 | "Đơn đã hủy, không đổi trạng thái được nữa" |
 
-**Xem tận mắt trong MySQL:** phpMyAdmin → `shopmini` → bảng `orders`, `order_items`, `products` (cột `stock`) → bấm **F5** sau mỗi lần đặt hàng: đặt thành công thì có thêm đơn và tồn kho giảm; đặt quá tồn kho thì **không có gì thay đổi** (transaction).
+**Xem tận mắt trong MySQL:** phpMyAdmin → `shopyuki` → bảng `orders`, `order_items`, `products` (cột `stock`) → bấm **F5** sau mỗi lần đặt hàng: đặt thành công thì có thêm đơn và tồn kho giảm; đặt quá tồn kho thì **không có gì thay đổi** (transaction).
 
 **Muốn làm lại từ đầu:** chạy lại `schema.sql` + `seed.sql` trong phpMyAdmin, rồi Ctrl + C và `npm run dev` lại.
 
@@ -265,3 +265,18 @@ Mở `requests.http`, bấm **Send Request** **lần lượt từ trên xuống*
 - [ ] errorHandler trả đúng 400/404/409/500, server không sập (1đ)
 - [ ] Đặt hàng bằng transaction, giá lấy từ CSDL, hết hàng trả 409 (2đ)
 - [ ] Bài tập về nhà (1đ)
+
+---
+
+# LAB 7 – Cho web gọi API (CORS)
+
+Server chỉ thêm một chỗ: **chỉ cho phép web ShopYuki gọi API**.
+- `.env` và `.env.example`: thêm dòng `CLIENT_URL=http://localhost:5173`.
+- `src/app.js`: `app.use(cors({ origin: process.env.CLIENT_URL }));`
+
+Cách chạy và kiểm thử Lab 7 xem `HUONG-DAN.md` của `shop-yuki-client`. Commit server:
+```
+git add .
+git commit -m "Lab 7: CORS chi cho web ShopYuki"
+git push
+```

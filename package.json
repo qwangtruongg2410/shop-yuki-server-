@@ -1,7 +1,7 @@
 {
   "name": "shop-yuki-server",
   "version": "1.0.0",
-  "description": "ShopYuki – back-end Express (Lab 5)",
+  "description": "ShopYuki – back-end Express",
   "type": "module",
   "scripts": {
     "dev": "node --watch --env-file=.env src/server.js",

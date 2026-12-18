@@ -1,7 +1,7 @@
--- ShopYuki (ShopMini) – thiết kế CSDL (MySQL 8 / MariaDB của XAMPP)
-DROP DATABASE IF EXISTS shopmini;
-CREATE DATABASE shopmini CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE shopmini;
+-- ShopYuki – thiết kế CSDL (MySQL 8 / MariaDB của XAMPP)
+DROP DATABASE IF EXISTS shopyuki;
+CREATE DATABASE shopyuki CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE shopyuki;
 
 CREATE TABLE categories (
   id   INT AUTO_INCREMENT PRIMARY KEY,
